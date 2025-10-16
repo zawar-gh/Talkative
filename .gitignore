@@ -1,0 +1,22 @@
+# Python/Django
+*.pyc
+__pycache__/
+db.sqlite3
+*.env
+venv/
+env/
+*.log
+
+# Node/React
+node_modules/
+build/
+dist/
+.env
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDEs / OS
+.vscode/
+.DS_Store
+Thumbs.db
