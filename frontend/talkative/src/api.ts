@@ -74,14 +74,27 @@ export async function getCallHistory(token: string) {
   return apiRequest("/call-history/", "GET", token);
 }
 
-export async function registerUser(username: string, email: string, password: string) {
+export async function registerUser(
+  username: string,
+  email: string,
+  password: string,
+  profilePicture?: File | null
+) {
+  const formData = new FormData();
+  formData.append('username', username);
+  formData.append('email', email);
+  formData.append('password', password);
+  if (profilePicture) {
+    formData.append('profile_picture', profilePicture);
+  }
+
   const res = await fetch(`${BASE_URL}/users/register/`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, email, password }),
+    method: 'POST',
+    body: formData, // browser sets Content-Type to multipart/form-data automatically
   });
+
   const data = await res.json();
-  if (!res.ok) throw new Error(data.detail || "Registration failed");
+  if (!res.ok) throw new Error(data.detail || 'Registration failed');
   return data;
 }
 
@@ -105,33 +118,6 @@ export async function addCallRecord(token: string, contactId: number, duration: 
   return await res.json();
 }
 
-export async function createContact(
-  token: string,
-  contactData: {
-    name: string;
-    phone?: string;
-    profile_picture?: File | null;
-    prerecorded_video?: File | null;
-  }
-) {
-  const formData = new FormData();
-  formData.append("name", contactData.name);
-  if (contactData.phone) formData.append("phone", contactData.phone);
-  if (contactData.profile_picture)
-    formData.append("profile_picture", contactData.profile_picture);
-  if (contactData.prerecorded_video)
-    formData.append("prerecorded_video", contactData.prerecorded_video);
-
-  const res = await fetch(`${BASE_URL}/contacts/`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-    body: formData,
-  });
-
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(text || "Failed to create contact");
-  }
-
-  return await res.json();
+export async function createContact(token: string, contactData: FormData) {
+  return apiRequest("/contacts/", "POST", token, contactData);
 }

@@ -1,3 +1,4 @@
+// src/screens/LoginScreen.tsx
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft, Upload } from 'lucide-react';
@@ -40,18 +41,39 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
     setError('');
     setLoading(true);
 
+    const username = formData.username.trim();
+    const email = formData.email.trim();
+    const password = formData.password.trim();
+
+    if (!username || !email || !password) {
+      setError('Please fill all required fields.');
+      setLoading(false);
+      return;
+    }
+    if (!isLogin && password !== formData.confirmPassword.trim()) {
+      setError('Passwords do not match');
+      setLoading(false);
+      return;
+    }
+
     try {
       if (isLogin) {
-        const data = await loginUser(formData.username, formData.password);
+        const data = await loginUser(username, password);
         localStorage.setItem('access', data.access);
         localStorage.setItem('refresh', data.refresh);
         onLogin();
       } else {
-        if (formData.password !== formData.confirmPassword) {
-          throw new Error('Passwords do not match');
+        // Signup with proper error handling
+        try {
+          await registerUser(username, email, password, formData.profilePicture);
+        } catch (err: any) {
+          if (err.message.includes('already exists')) {
+            throw new Error('User already registered. Please login.');
+          } else {
+            throw err;
+          }
         }
-        await registerUser(formData.username, formData.email, formData.password);
-        const loginData = await loginUser(formData.username, formData.password);
+        const loginData = await loginUser(username, password);
         localStorage.setItem('access', loginData.access);
         localStorage.setItem('refresh', loginData.refresh);
         onLogin();
@@ -75,12 +97,17 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
         </button>
       </div>
 
-      {/* Scrollable content with dark theme */}
+      {/* Scrollable content */}
       <ScrollArea className="flex-1 min-h-0 overflow-auto bg-[#0B141A]">
         <div className="flex flex-col items-center px-6 pb-8 pt-4">
-          {/* Profile picture on signup replaces logo */}
+          {/* Profile picture for signup */}
           {!isLogin && (
-            <div className="mb-6 flex flex-col items-center">
+            <motion.div
+              initial={{ y: -20, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              transition={{ duration: 0.5 }}
+              className="mb-6 flex flex-col items-center"
+            >
               <input
                 type="file"
                 id="profile-picture"
@@ -97,10 +124,10 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                 </Avatar>
               </label>
               <p className="text-xs text-gray-400 mt-2">Upload Profile Picture</p>
-            </div>
+            </motion.div>
           )}
 
-          {/* Logo and heading for login only */}
+          {/* Login logo & heading */}
           {isLogin && (
             <>
               <motion.div
@@ -109,9 +136,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                 transition={{ duration: 0.5 }}
                 className="mb-6"
               >
-                <div className="w-20 h-20 rounded-full bg-[#25D366] flex items-center justify-center shadow-lg shadow-[#25D366]/50">
-                  {/* Optional: keep your MessageCircle icon */}
-                </div>
+                <div className="w-20 h-20 rounded-full bg-[#25D366] flex items-center justify-center shadow-lg shadow-[#25D366]/50" />
               </motion.div>
 
               <motion.h1
@@ -137,7 +162,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
           {/* Form */}
           <div className="w-full max-w-sm">
             <form onSubmit={handleSubmit} className="space-y-4">
-              {/* Toggle Login/Signup */}
+              {/* Toggle login/signup */}
               <div className="flex gap-2 mb-6">
                 <button
                   type="button"
@@ -171,6 +196,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                   </Label>
                   <Input
                     id="username"
+                    autoFocus
                     type="text"
                     placeholder="Choose a username"
                     value={formData.username}
@@ -187,6 +213,7 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                 </Label>
                 <Input
                   id="email"
+                  autoFocus={isLogin}
                   type="email"
                   placeholder="Enter your email"
                   value={formData.email}
@@ -227,7 +254,12 @@ export function LoginScreen({ onLogin }: LoginScreenProps) {
                 </div>
               )}
 
-              {error && <p className="text-red-400 text-sm text-center">{error}</p>}
+              {/* Error message */}
+              {error && (
+                <p className="text-[#FF6B6B] text-sm text-center mt-1">
+                  {error}
+                </p>
+              )}
 
               <Button
                 type="submit"
